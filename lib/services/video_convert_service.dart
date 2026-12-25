@@ -97,6 +97,12 @@ class VideoConvertService {
         '-y',
         '-i',
         job.file.path,
+        if (job.needsResize) ...[
+          '-vf',
+          'scale=$targetWidth:$targetHeight:force_original_aspect_ratio=decrease:'
+              'force_divisible_by=2:reset_sar=1,'
+              'pad=$targetWidth:$targetHeight:(ow-iw)/2:(oh-ih)/2:black',
+        ],
         '-c:v',
         'libx264',
         '-profile:v',

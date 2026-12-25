@@ -44,14 +44,14 @@ class FfmpegBundle {
     if (Platform.isMacOS) {
       final arch = await _normalizedArch();
       if (arch == 'arm64') return 'macos-arm64';
-      throw UnsupportedError('第一版只支持 Apple Silicon Mac，不支持当前架构：$arch');
+      throw UnsupportedError('当前版本只支持 Apple Silicon Mac，不支持当前架构：$arch');
     }
     if (Platform.isWindows) {
       final arch = await _normalizedArch();
       if (arch == 'x64' || arch == 'amd64') return 'windows-x64';
-      throw UnsupportedError('第一版只支持 Windows x64，不支持当前架构：$arch');
+      throw UnsupportedError('当前版本只支持 Windows x64，不支持当前架构：$arch');
     }
-    throw UnsupportedError('第一版只支持 macOS arm64 和 Windows x64');
+    throw UnsupportedError('当前版本只支持 macOS arm64 和 Windows x64');
   }
 
   Future<String> _normalizedArch() async {

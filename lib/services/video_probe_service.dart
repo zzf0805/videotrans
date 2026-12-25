@@ -42,6 +42,9 @@ class VideoProbeService {
 
       job.videoBitrate = await _getVideoBitrate(job.file.path);
       final info = await _getVideoInfo(job.file.path);
+      job.videoWidth = info.width;
+      job.videoHeight = info.height;
+      job.videoRotation = info.rotation;
       job.videoCodec = info.codec;
       job.videoProfile = info.profile;
       job.videoLevel = info.level;
@@ -117,7 +120,7 @@ class VideoProbeService {
       '-select_streams',
       'v:0',
       '-show_entries',
-      'stream=codec_name,profile,level,pix_fmt,duration',
+      'stream=codec_name,profile,level,pix_fmt,width,height,duration:stream_side_data=rotation',
       '-of',
       'json',
       filePath,
@@ -126,13 +129,26 @@ class VideoProbeService {
     final data = jsonDecode(output) as Map<String, dynamic>;
     final streams = data['streams'];
     if (streams is! List || streams.isEmpty || streams.first is! Map) {
-      return const _VideoInfo();
+      throw StateError('未找到视频流');
     }
     final stream = streams.first as Map<String, dynamic>;
+    final width = stream['width'];
+    final height = stream['height'];
+    if (width is! int || width <= 0 || height is! int || height <= 0) {
+      throw StateError('无法读取视频分辨率');
+    }
+    final sideData = stream['side_data_list'] as List? ?? const [];
+    final rotation = sideData
+        .map((entry) => entry['rotation'])
+        .whereType<int>()
+        .firstOrNull;
     final durationSeconds = double.tryParse(
       stream['duration']?.toString() ?? '',
     );
     return _VideoInfo(
+      width: width,
+      height: height,
+      rotation: rotation ?? 0,
       codec: stream['codec_name']?.toString(),
       profile: stream['profile']?.toString(),
       level: int.tryParse(stream['level']?.toString() ?? ''),
@@ -176,6 +192,9 @@ class VideoProbeService {
 
 class _VideoInfo {
   const _VideoInfo({
+    required this.width,
+    required this.height,
+    required this.rotation,
     this.codec,
     this.profile,
     this.level,
@@ -183,6 +202,9 @@ class _VideoInfo {
     this.duration,
   });
 
+  final int width;
+  final int height;
+  final int rotation;
   final String? codec;
   final String? profile;
   final int? level;

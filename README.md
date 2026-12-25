@@ -2,7 +2,7 @@
 
 一个 Flutter 桌面应用，用于把本地 MP4/MOV 视频批量处理成更适合在线播放和旧设备兼容的标准格式。
 
-首版只支持：
+支持以下桌面平台
 
 - macOS Apple Silicon，即 macOS arm64
 - Windows x64
@@ -20,9 +20,13 @@
 - 内置 ffmpeg/ffprobe，不依赖本机 Python、Homebrew、PATH 或系统 ffmpeg。
 
 ## 检查和转换规则
+
+2.0 新增 720p 分辨率检查。点击“一键全部转换”时，应用会将尺寸不符的视频等比缩放到 1280×720，居中显示并用黑边填充空白区域。
+
 检查项：
 
 - `moov` atom 是否在 `mdat` 前面，即 faststart。
+- 视频分辨率是否为 1280×720，检查时会考虑旋转信息。
 - 视频码率是否超过 `1.2 Mbps * 1.1`。
 - H.264 Profile 是否为 Main。
 - H.264 Level 是否 >= 4.0。
@@ -31,7 +35,7 @@
 处理策略：
 
 - 只有 faststart 异常时，执行无损 remux。
-- 只要码率、Profile、Level、pix_fmt 任意一项不符合要求，就转码为 H.264 Main Level 3.1 + yuv420p。
+- 分辨率、码率、Profile、Level、pix_fmt 任意一项不符合要求时，转码为 H.264 Main Level 3.1 + yuv420p。
 
 兼容转码参数：
 

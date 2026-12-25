@@ -300,9 +300,9 @@ class _HomePageState extends State<HomePage> {
         content: const Text(
           '1. 拖入视频，或点击“添加文件/添加文件夹”。\n'
           '2. 点击“检查全部”，查看哪些视频需要处理。\n'
-          '3. 点击“一键全部转换”，处理后的视频会保存到输出目录。\n'
-          '4. 原视频不会被覆盖，重名文件会自动加数字。\n'
-          '5. 转换按队列一次处理 1 个视频；点击“停止转换”后，再点“一键全部转换”会从未完成的视频继续。\n'
+          '3. 点击“一键全部转换”。分辨率与 $targetResolution 不符的视频会等比缩放，空白区域补黑边。\n'
+          '4. 新视频保存在输出目录，重名文件会自动加数字。\n'
+          '5. 队列一次处理 1 个视频。点击“停止转换”后，再点“一键全部转换”会从未完成的视频继续。\n'
           '6. 支持 MP4、M4V、MOV。',
         ),
         actions: [
@@ -445,9 +445,9 @@ class _Header extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '导入的视频请确保是1280x720分辨率',
+                      'v2.0',
                       style: TextStyle(
-                        color: _danger,
+                        color: _accent,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
@@ -456,7 +456,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '批量检查 faststart、码率和 H.264 兼容性，并输出到新文件夹',
+                  '自动转为 ${targetHeight}p（$targetResolution），批量检查 faststart、码率和 H.264 兼容性',
                   style: TextStyle(color: _muted, fontSize: 13),
                 ),
                 const SizedBox(height: 8),
@@ -774,7 +774,7 @@ class _JobCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${job.sizeText}  /  ${job.bitrateText}  /  ${job.codecText}',
+                      '${job.sizeText}  /  ${job.resolutionText}  /  ${job.bitrateText}  /  ${job.codecText}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: _muted, fontSize: 12),
@@ -836,6 +836,7 @@ class _JobCard extends StatelessWidget {
     }
     final chips = <Widget>[];
     if (job.needsFaststart) chips.add(_Chip('faststart', _mint));
+    if (job.needsResize) chips.add(_Chip('转为 ${targetHeight}p', _primary));
     if (job.needsBitrateDown) chips.add(_Chip('降码率', _warning));
     if (job.needsProfileMain) chips.add(_Chip('Profile Main', _primary));
     if (job.needsLevelDown) chips.add(_Chip('Level 3.1', _primary));

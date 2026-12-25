@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 const videoExts = {'.mp4', '.m4v', '.mov'};
+const targetWidth = 1280;
+const targetHeight = 720;
+const targetResolution = '$targetWidth×$targetHeight';
 const maxBitrateBps = 1200000;
 const bitrateTolerance = 1.1;
 const targetKbps = 1200;
@@ -56,6 +59,9 @@ class VideoJob {
 
   MoovStatus moovStatus = MoovStatus.unchecked;
   List<AtomInfo> atoms = [];
+  int? videoWidth;
+  int? videoHeight;
+  int videoRotation = 0;
   int? videoBitrate;
   String? videoCodec;
   String? videoProfile;
@@ -68,6 +74,14 @@ class VideoJob {
   String? errorMessage;
 
   bool get needsFaststart => moovStatus == MoovStatus.bad;
+
+  bool get needsResize {
+    if (videoWidth == null || videoHeight == null) return false;
+    // FFmpeg applies the display rotation before running video filters.
+    return videoWidth != targetWidth ||
+        videoHeight != targetHeight ||
+        videoRotation % 180 == 90;
+  }
 
   bool get needsBitrateDown {
     final bitrate = videoBitrate;
@@ -93,7 +107,8 @@ class VideoJob {
   }
 
   bool get needsMainConvert {
-    return needsBitrateDown ||
+    return needsResize ||
+        needsBitrateDown ||
         needsLevelDown ||
         needsProfileMain ||
         needsPixFmtConvert;
@@ -107,6 +122,12 @@ class VideoJob {
       moovStatus != MoovStatus.noMoov;
 
   String get sizeText => formatSize(sizeBytes);
+
+  String get resolutionText {
+    if (videoWidth == null || videoHeight == null) return '分辨率未知';
+    final size = '$videoWidth×$videoHeight';
+    return videoRotation == 0 ? size : '$size（旋转 $videoRotation°）';
+  }
 
   String get bitrateText =>
       videoBitrate == null ? '未知' : '${videoBitrate! ~/ 1000} kbps';
@@ -129,6 +150,7 @@ class VideoJob {
     if (moovStatus == MoovStatus.noMoov) return '无 moov';
     final issues = <String>[];
     if (needsFaststart) issues.add('faststart');
+    if (needsResize) issues.add('转为 ${targetHeight}p');
     if (needsBitrateDown) issues.add('降码率');
     if (needsProfileMain) issues.add('Profile Main');
     if (needsLevelDown) issues.add('Level 3.1');
